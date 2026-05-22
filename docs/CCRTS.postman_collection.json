@@ -1,0 +1,528 @@
+{
+  "info": {
+    "name": "CCRTS — Customer Complaint & Resolution Tracking System",
+    "_postman_id": "ccrts-collection-001",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Phase 1 capstone API. Import this and the included environment, run 'Login (admin)' first to populate {{token}}, then exercise any endpoint."
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "admin_token", "value": "" },
+    { "key": "agent_token", "value": "" },
+    { "key": "customer_token", "value": "" },
+    { "key": "complaint_id", "value": "1" },
+    { "key": "complaint_code", "value": "CCRTS-000001" }
+  ],
+  "item": [
+    {
+      "name": "Meta",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register (customer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Demo Customer\",\n  \"email\": \"demo.customer@example.com\",\n  \"password\": \"password123\"\n}" }
+          }
+        },
+        {
+          "name": "Register — bad email (422)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"X\",\n  \"email\": \"not-an-email\",\n  \"password\": \"123\"\n}" }
+          }
+        },
+        {
+          "name": "Login (admin)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const data = pm.response.json();",
+              "if (data.token) { pm.collectionVariables.set('admin_token', data.token); pm.collectionVariables.set('token', data.token); }"
+            ], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@ccrts.example.com\",\n  \"password\": \"password123\"\n}" }
+          }
+        },
+        {
+          "name": "Login (agent)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const data = pm.response.json();",
+              "if (data.token) { pm.collectionVariables.set('agent_token', data.token); }"
+            ], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"aman.agent@ccrts.example.com\",\n  \"password\": \"password123\"\n}" }
+          }
+        },
+        {
+          "name": "Login (customer)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const data = pm.response.json();",
+              "if (data.token) { pm.collectionVariables.set('customer_token', data.token); }"
+            ], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"rahul@example.com\",\n  \"password\": \"password123\"\n}" }
+          }
+        },
+        {
+          "name": "Login — wrong password (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@ccrts.example.com\",\n  \"password\": \"wrong\"\n}" }
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Me — no token (401)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "List categories",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/categories", "host": ["{{base_url}}"], "path": ["categories"] }
+          }
+        },
+        {
+          "name": "Create category (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/categories", "host": ["{{base_url}}"], "path": ["categories"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Refund Disputes\",\n  \"description\": \"Customer refund requests\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complaints",
+      "item": [
+        {
+          "name": "Create complaint (customer)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const data = pm.response.json();",
+              "if (data && data.id) { pm.collectionVariables.set('complaint_id', data.id); pm.collectionVariables.set('complaint_code', data.complaint_code); }"
+            ], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customer_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/complaints", "host": ["{{base_url}}"], "path": ["complaints"] },
+            "body": { "mode": "raw", "raw": "{\n  \"subject\": \"Postman test complaint\",\n  \"description\": \"Created from the Postman collection\",\n  \"category_id\": 1,\n  \"priority\": \"high\"\n}" }
+          }
+        },
+        {
+          "name": "Create complaint — short subject (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customer_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/complaints", "host": ["{{base_url}}"], "path": ["complaints"] },
+            "body": { "mode": "raw", "raw": "{\n  \"subject\": \"x\",\n  \"description\": \"too short\",\n  \"category_id\": 1\n}" }
+          }
+        },
+        {
+          "name": "List complaints",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/complaints?limit=10",
+              "host": ["{{base_url}}"], "path": ["complaints"],
+              "query": [{ "key": "limit", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Get one",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}"] }
+          }
+        },
+        {
+          "name": "Get one — 404",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/complaints/9999999", "host": ["{{base_url}}"], "path": ["complaints", "9999999"] }
+          }
+        },
+        {
+          "name": "Get by code",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/complaints/code/{{complaint_code}}", "host": ["{{base_url}}"], "path": ["complaints", "code", "{{complaint_code}}"] }
+          }
+        },
+        {
+          "name": "Assign (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}/assign", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}", "assign"] },
+            "body": { "mode": "raw", "raw": "{ \"agent_id\": 3 }" }
+          }
+        },
+        {
+          "name": "Assign as customer — 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customer_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}/assign", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}", "assign"] },
+            "body": { "mode": "raw", "raw": "{ \"agent_id\": 3 }" }
+          }
+        },
+        {
+          "name": "Status -> in_progress (agent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{agent_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}/status", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}", "status"] },
+            "body": { "mode": "raw", "raw": "{ \"status\": \"in_progress\", \"note\": \"Investigating\" }" }
+          }
+        },
+        {
+          "name": "Resolve (agent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{agent_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}/resolve", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}", "resolve"] },
+            "body": { "mode": "raw", "raw": "{ \"resolution_notes\": \"Resolved via Postman demo\" }" }
+          }
+        },
+        {
+          "name": "Reopen (customer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customer_token}}" }],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}/reopen", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}", "reopen"] }
+          }
+        },
+        {
+          "name": "History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}/history", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}", "history"] }
+          }
+        },
+        {
+          "name": "Feedback (customer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customer_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}/feedback", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}", "feedback"] },
+            "body": { "mode": "raw", "raw": "{ \"rating\": 5, \"comments\": \"Excellent\" }" }
+          }
+        },
+        {
+          "name": "Feedback rating=7 — 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customer_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}/feedback", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}", "feedback"] },
+            "body": { "mode": "raw", "raw": "{ \"rating\": 7 }" }
+          }
+        },
+        {
+          "name": "Upload attachment (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customer_token}}" }],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}/attachments", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}", "attachments"] },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": [] }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List attachments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/complaints/{{complaint_id}}/attachments", "host": ["{{base_url}}"], "path": ["complaints", "{{complaint_id}}", "attachments"] }
+          }
+        },
+        {
+          "name": "Check SLA (supervisor / admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/complaints/check-sla", "host": ["{{base_url}}"], "path": ["complaints", "check-sla"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "item": [
+        {
+          "name": "Search complaints (q + priority)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/search/complaints?q=billing&priority=high",
+              "host": ["{{base_url}}"], "path": ["search", "complaints"],
+              "query": [
+                { "key": "q", "value": "billing" },
+                { "key": "priority", "value": "high" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search complaints — date range",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/search/complaints?created_from=2026-01-01T00:00:00&created_to=2026-12-31T23:59:59",
+              "host": ["{{base_url}}"], "path": ["search", "complaints"],
+              "query": [
+                { "key": "created_from", "value": "2026-01-01T00:00:00" },
+                { "key": "created_to", "value": "2026-12-31T23:59:59" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Unread count",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customer_token}}" }],
+            "url": { "raw": "{{base_url}}/notifications/unread-count", "host": ["{{base_url}}"], "path": ["notifications", "unread-count"] }
+          }
+        },
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customer_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/notifications?limit=10",
+              "host": ["{{base_url}}"], "path": ["notifications"],
+              "query": [{ "key": "limit", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Mark all read",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customer_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/notifications/mark-read", "host": ["{{base_url}}"], "path": ["notifications", "mark-read"] },
+            "body": { "mode": "raw", "raw": "{ \"ids\": null }" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/dashboard/stats", "host": ["{{base_url}}"], "path": ["dashboard", "stats"] }
+          }
+        },
+        {
+          "name": "Agent performance",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/dashboard/agents", "host": ["{{base_url}}"], "path": ["dashboard", "agents"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users (admin)",
+      "item": [
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] }
+          }
+        },
+        {
+          "name": "Create user (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test Agent\",\n  \"email\": \"test.agent@ccrts.example.com\",\n  \"password\": \"password123\",\n  \"role\": \"agent\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics (Phase 2)",
+      "item": [
+        {
+          "name": "Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/summary", "host": ["{{base_url}}"], "path": ["analytics", "summary"] }
+          }
+        },
+        {
+          "name": "SLA breaches (daily)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/sla-breaches", "host": ["{{base_url}}"], "path": ["analytics", "sla-breaches"] }
+          }
+        },
+        {
+          "name": "Category trends",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/category-trends", "host": ["{{base_url}}"], "path": ["analytics", "category-trends"] }
+          }
+        },
+        {
+          "name": "Resolution trends (monthly x priority)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/resolution-trends", "host": ["{{base_url}}"], "path": ["analytics", "resolution-trends"] }
+          }
+        },
+        {
+          "name": "Agent performance (ETL-derived)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/agent-performance", "host": ["{{base_url}}"], "path": ["analytics", "agent-performance"] }
+          }
+        },
+        {
+          "name": "ETL run history",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/runs", "host": ["{{base_url}}"], "path": ["analytics", "runs"] }
+          }
+        },
+        {
+          "name": "Run ETL refresh",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/refresh", "host": ["{{base_url}}"], "path": ["analytics", "refresh"] }
+          }
+        },
+        {
+          "name": "Summary — forbidden as customer (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customer_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/summary", "host": ["{{base_url}}"], "path": ["analytics", "summary"] }
+          }
+        }
+      ]
+    }
+  ]
+}
